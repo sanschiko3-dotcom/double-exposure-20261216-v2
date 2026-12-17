@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Exposure II — The Ledger of Lies</title>
+<style>
+  :root{
+    --ink:#2b1d16; --paper:#f6e7c8; --paper2:#ecd9ae; --brass:#b8862f;
+    --brass2:#8a5f1c; --red:#b3402e; --teal:#2e6f6a; --night:#1d2438;
+    --good:#3f7d3a; --panel:#fff6df;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #4a3a26 0%, transparent 60%),
+      linear-gradient(180deg,#241a12,#171008);
+    min-height:100vh; padding:14px;
+  }
+  .wrap{max-width:1240px;margin:0 auto}
+  header{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,var(--paper),var(--paper2));
+    border:3px double var(--brass2); border-radius:14px; padding:10px 16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  h1{margin:0;font-size:clamp(20px,3.4vw,34px);letter-spacing:.5px}
+  h1 .sub{display:block;font-size:clamp(11px,1.6vw,15px);font-style:italic;color:var(--brass2);letter-spacing:2px;text-transform:uppercase}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;font-size:15px}
+  .chip{background:var(--panel);border:2px solid var(--brass);border-radius:999px;padding:4px 12px;min-width:92px;text-align:center}
+  .chip b{display:block;font-size:19px;line-height:1}
+  .chip span{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--brass2)}
+  .bar{height:14px;background:#3a2a18;border-radius:999px;margin:12px 0 4px;overflow:hidden;border:2px solid var(--brass2)}
+  .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e8b64c,#f6d98a,#e8b64c);transition:width .25s linear}
+  .bar.low i{background:linear-gradient(90deg,#b3402e,#e07a4c)}
+  .radio{
+    background:var(--night);color:#e9dfc4;border:2px solid var(--brass);border-radius:12px;
+    padding:8px 14px;font-style:italic;margin:8px 0;min-height:40px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .radio::before{content:"◉";color:#e8b64c;font-style:normal}
+  .plates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .plate{background:var(--paper);border:3px double var(--brass2);border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .plate h2{margin:0 0 8px;font-size:16px;letter-spacing:2px;text-transform:uppercase;text-align:center}
+  .plate h2 em{color:var(--red);font-style:normal}
+  canvas{width:100%;height:auto;display:block;border-radius:8px;cursor:crosshair;touch-action:manipulation;background:#ddd}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+  .goals{background:var(--panel);border:2px solid var(--brass);border-radius:12px;padding:8px 14px;font-size:14px;flex:1;min-width:260px}
+  .goals b{letter-spacing:1.5px;text-transform:uppercase;font-size:11px;color:var(--brass2)}
+  .goals li.done{color:var(--good);text-decoration:line-through}
+  .goals ul{margin:4px 0 0;padding-left:18px}
+  button{
+    font-family:inherit;font-size:16px;cursor:pointer;border-radius:999px;
+    border:2px solid var(--brass2);background:linear-gradient(180deg,#f2cd7e,#d9a441);
+    color:var(--ink);padding:9px 18px;box-shadow:0 3px 0 var(--brass2);
+  }
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--brass2)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:var(--panel)}
+  .overlay{
+    position:fixed;inset:0;background:rgba(20,12,6,.72);display:none;
+    align-items:center;justify-content:center;padding:16px;z-index:5;
+  }
+  .overlay.on{display:flex}
+  .card{
+    background:linear-gradient(180deg,var(--paper),var(--paper2));border:4px double var(--brass2);
+    border-radius:18px;max-width:760px;width:100%;padding:26px;max-height:92vh;overflow:auto;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center;
+  }
+  .card h2{margin:0 0 6px;font-size:clamp(24px,4vw,38px)}
+  .card p{font-size:17px;line-height:1.5}
+  .cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0;text-align:left}
+  .case{border:2px solid var(--brass);border-radius:12px;padding:10px;background:var(--panel);font-size:14px}
+  .case.locked{opacity:.45}
+  .case.cleared{border-color:var(--good)}
+  .case b{display:block;font-size:16px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .choice{border:3px solid var(--brass);border-radius:14px;padding:16px;background:var(--panel);cursor:pointer;font-size:16px}
+  .choice:hover{border-color:var(--red)}
+  .choice b{display:block;font-size:20px;margin-bottom:6px}
+  .price{color:var(--brass2);font-weight:bold}
+  .keys{font-size:13px;color:#6b543a}
+  kbd{background:#fff;border:1px solid #b9a06a;border-bottom-width:3px;border-radius:5px;padding:0 6px;font-family:inherit}
+  @media (max-width:760px){
+    .plates{grid-template-columns:1fr}
+    .choices{grid-template-columns:1fr}
+    body{padding:8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Double Exposure II <span class="sub">The Ledger of Lies · eight cases</span></h1>
+    <div class="hud">
+      <div class="chip"><b id="hCase">–</b><span>Case</span></div>
+      <div class="chip"><b id="hLeft">–</b><span>Lies left</span></div>
+      <div class="chip"><b id="hScore">0</b><span>Score</span></div>
+      <div class="chip"><b id="hCredits">0</b><span>Credits</span></div>
+      <div class="chip"><b id="hStreak">0</b><span>Streak</span></div>
+      <div class="chip"><b id="hTime">0:00</b><span>Light</span></div>
+    </div>
+  </header>
+  <div class="bar" id="lightBar"><i id="lightFill"></i></div>
+  <div class="radio" id="radio">Archivist: “Two plates, one truth. Ring every lie you find — on either plate.”</div>
+
+  <div class="plates">
+    <section class="plate"><h2>Plate A · <em>The Original</em></h2><canvas id="cvA" width="560" height="420"></canvas></section>
+    <section class="plate"><h2>Plate B · <em>The Forgery</em></h2><canvas id="cvB" width="560" height="420"></canvas></section>
+  </div>
+
+  <div class="row">
+    <div class="goals"><b>Case goals</b><ul id="goalList"></ul></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btnHint">🔎 Hint (H) · 15¢</button>
+      <button id="btnPause" class="ghost">Pause (P)</button>
+      <button id="btnSound" class="ghost">Sound (M)</button>
+      <button id="btnRestart" class="ghost">Restart case</button>
+    </div>
+  </div>
+  <p class="keys" style="color:#cbb98f">Mouse / touch: click a difference on either plate. Keyboard: <kbd>←↑↓→</kbd> move the brass reticle, <kbd>Tab</kbd> switch plate, <kbd>Enter</kbd> mark, <kbd>H</kbd> hint, <kbd>P</kbd> pause, <kbd>M</kbd> sound. A wrong mark burns 5 seconds of light.</p>
+</div>
+
+<div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+<script>
+"use strict";
+/* Double Exposure II — The Ledger of Lies.
+   Eight hand-seeded cases; every scene is drawn in code, every lie is
+   one of six fair kinds: vanished, repainted, moved, resized, added,
+   or re-lettered. No libraries, no network, no image assets. */
+
+const W = 560, H = 420;
+const params = new URLSearchParams(location.search);
+const SHOT = params.get("shot") || "";
+const BASE_SEED = (parseInt(params.get("seed") || "7", 10) || 7) >>> 0;
+
+function rng(seed){
+  let s = seed >>> 0 || 1;
+  return function(){
+    s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+
+/* ---------- case definitions: theme, palette, prop kinds, lie count */
+const CASES = [
+  { name:"Dawn Harbour",        place:"the harbour at first light", diffs:7,  time:150,
+    sky:["#f7c873","#fdeecb"], ground:"#7d9db5", kinds:["boat","lamp","gull","house","barrel","flag","sun","crate"] },
+  { name:"Clockwork Greenhouse",place:"the glasshouse of gears",    diffs:8,  time:150,
+    sky:["#bfe3c0","#eef7dc"], ground:"#5d7d4a", kinds:["flower","pot","gear","butterfly","tree","can","bee","leaf"] },
+  { name:"The Night Train",     place:"platform nine, midnight",    diffs:8,  time:140,
+    sky:["#232c4e","#46538a"], ground:"#333a55", kinds:["train","lamp","star","moon","sign","suitcase","clock","bird"] },
+  { name:"Paper Observatory",   place:"the observatory of paper stars", diffs:9, time:140,
+    sky:["#2c2450","#5a4a8a"], ground:"#3d3468", kinds:["telescope","star","moon","book","globe","candle","chart","key"] },
+  { name:"Lantern Festival",    place:"the river of lanterns",      diffs:9,  time:135,
+    sky:["#40224e","#8a4a6a"], ground:"#4a3a6a", kinds:["lantern","boat","flower","fan","drum","kite","moon","cup"] },
+  { name:"The Baker's Window",  place:"rue des Miettes, 6 a.m.",    diffs:10, time:135,
+    sky:["#f2d8a8","#fdf3d8"], ground:"#a87d55", kinds:["loaf","cup","cat","sign","flower","clock","jar","umbrella"] },
+  { name:"Sunken Library",      place:"the reading room below the tide", diffs:11, time:130,
+    sky:["#1e4a5e","#3a7d8c"], ground:"#2a5a66", kinds:["book","fish","lamp","key","globe","candle","shell","chart"] },
+  { name:"The Cartographer's Vault", place:"where the maps keep secrets", diffs:12, time:130,
+    sky:["#3a2c1c","#6a5432"], ground:"#4e3d26", kinds:["map","compass","key","globe","candle","chart","chest","star"] },
+];
+const PALETTE = ["#b3402e","#2e6f6a","#e8b64c","#5a4a8a","#d97b4f","#3f7d3a","#c65d8f","#4a7db5","#8a5f1c","#e6e0d0"];
+const WORDS = ["OPEN","SHUT","TEA","MAPS","PIER 9","BAKERY","NO. 7","SALE","TICKETS","HOTEL","CAFE","BOOKS"];
+
+/* ---------- prop painters: one small drawing per kind */
+function drawProp(ctx, it){
+  const { kind, x, y, s, c } = it;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(43,29,22,.75)"; ctx.fillStyle = c;
+  const circ = (cx, cy, r, fill) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = fill || c; ctx.fill(); ctx.stroke(); };
+  const rect = (rx, ry, rw, rh, fill) => { ctx.fillStyle = fill || c; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh); };
+  const tri = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i+1]); ctx.closePath(); ctx.fillStyle = fill || c; ctx.fill(); ctx.stroke(); };
+  switch(kind){
+    case "house": rect(-18,-4,36,26); tri([-22,-4,22,-4,0,-26],"#8a4a3a"); rect(-6,6,12,16,"#5a3a26"); circ(12,-14,4,"#f6d98a"); break;
+    case "tree": rect(-3,2,6,22,"#6a4a2e"); circ(0,-14,17); circ(-13,-4,12); circ(13,-4,12); break;
+    case "lamp": rect(-2,-6,4,30,"#3a3a3a"); circ(0,-14,10,"#f6d98a"); tri([-12,-20,12,-20,0,-32],"#3a3a3a"); break;
+    case "boat": tri([-24,10,24,10,14,24,-14,24],"#8a5f3a"); rect(-2,-26,4,36,"#5a3a26"); tri([2,-26,2,4,20,4],"#fdf3d8"); break;
+    case "gull": case "bird":
+      ctx.beginPath(); ctx.arc(-9,0,10,3.4,6.0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(9,0,10,3.4,6.0); ctx.stroke();
+      circ(0,3,4); break;
+    case "barrel": rect(-13,-16,26,34); ctx.beginPath(); ctx.moveTo(-13,-6); ctx.lineTo(13,-6); ctx.moveTo(-13,8); ctx.lineTo(13,8); ctx.stroke(); break;
+    case "flag": rect(-2,-26,4,50,"#5a3a26"); tri([2,-26,30,-18,2,-9]); break;
+    case "sun": circ(0,0,15,"#f2b63c"); for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*19,Math.sin(a)*19);ctx.lineTo(Math.cos(a)*27,Math.sin(a)*27);ctx.stroke();} break;
+    case "crate": rect(-16,-14,32,30,"#b58a55"); ctx.beginPath(); ctx.moveTo(-16,-14); ctx.lineTo(16,16); ctx.moveTo(16,-14); ctx.lineTo(-16,16); ctx.stroke(); break;
+    case "flower": rect(-2,0,4,24,"#3f7d3a"); for(let i=0;i<5;i++){const a=i/5*Math.PI*2;circ(Math.cos(a)*10,-12+Math.sin(a)*10,7);} circ(0,-12,6,"#f6d98a"); break;
+    case "pot": tri([-15,-8,15,-8,10,20,-10,20]); rect(-17,-15,34,8); break;
+    case "gear": circ(0,0,15); for(let i=0;i<8;i++){const a=i*Math.PI/4;rect(Math.cos(a)*16-4,Math.sin(a)*16-4,8,8);} circ(0,0,6,"#f6e7c8"); break;
+    case "butterfly": circ(-11,-6,10); circ(11,-6,10); circ(-9,8,8); circ(9,8,8); rect(-2,-14,4,30,"#2b1d16"); break;
+    case "can": rect(-13,-6,26,24); tri([13,-2,28,-16,15,6]); ctx.beginPath(); ctx.arc(-16,4,8,1.2,4.6); ctx.stroke(); break;
+    case "bee": circ(0,2,13,"#f2b63c"); rect(-8,-9,5,22,"#2b1d16"); rect(3,-9,5,22,"#2b1d16"); circ(-8,-14,8,"rgba(255,255,255,.8)"); circ(9,-14,8,"rgba(255,255,255,.8)"); break;
+    case "leaf": ctx.beginPath(); ctx.ellipse(0,0,10,20,.7,0,7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-12,16); ctx.lineTo(12,-16); ctx.stroke(); break;
+    case "train": rect(-30,-16,60,30); rect(-30,-26,24,12,"#3a3a3a"); circ(-17,18,7,"#2b1d16"); circ(17,18,7,"#2b1d16"); rect(-22,-10,11,11,"#f6d98a"); rect(-4,-10,11,11,"#f6d98a"); rect(14,-10,11,11,"#f6d98a"); break;
+    case "star": { const p=[]; for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:19;p.push(Math.cos(a)*r,Math.sin(a)*r);} tri(p,"#f6d98a"); break; }
+    case "moon": circ(0,0,17,"#f2e3b0"); circ(9,-5,14,"rgba(0,0,0,0)"); ctx.globalCompositeOperation="destination-out"; circ(10,-6,14,"#000"); ctx.globalCompositeOperation="source-over"; break;
+    case "sign": rect(-3,-2,6,28,"#5a3a26"); rect(-26,-26,52,24,"#fdf3d8");
+      ctx.fillStyle="#2b1d16"; ctx.font="bold 11px Georgia"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(it.word || "OPEN", 0, -13); break;
+    case "suitcase": rect(-22,-12,44,28); rect(-8,-20,16,9,"#5a3a26"); rect(-22,-2,44,5,"#5a3a26"); break;
+    case "clock": circ(0,0,19,"#fdf3d8"); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-13); ctx.moveTo(0,0); ctx.lineTo(9,4); ctx.stroke(); break;
+    case "telescope": ctx.save(); ctx.rotate(-.6); rect(-30,-7,52,14,"#b8862f"); rect(18,-9,10,18,"#8a5f1c"); ctx.restore(); tri([-4,8,14,30,-16,30],"#5a3a26"); break;
+    case "book": rect(-16,-20,32,40); rect(-16,-20,7,40,"rgba(0,0,0,.25)"); rect(-4,-12,14,4,"#fdf3d8"); rect(-4,-3,14,4,"#fdf3d8"); break;
+    case "globe": circ(0,-4,18,"#7db5c9"); ctx.beginPath(); ctx.ellipse(0,-4,8,18,0,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-18,-4); ctx.lineTo(18,-4); ctx.stroke(); tri([-12,26,12,26,0,12],"#5a3a26"); break;
+    case "candle": rect(-7,-6,14,28,"#fdf3d8"); ctx.beginPath(); ctx.ellipse(0,-15,5,9,0,0,7); ctx.fillStyle="#f2a63c"; ctx.fill(); ctx.stroke(); break;
+    case "chart": rect(-22,-18,44,36,"#fdf3d8"); ctx.beginPath(); ctx.moveTo(-16,10); ctx.lineTo(-5,-4); ctx.lineTo(4,3); ctx.lineTo(15,-12); ctx.strokeStyle="#b3402e"; ctx.stroke(); break;
+    case "key": circ(-10,0,10); rect(-2,-3,26,6,"#b8862f"); rect(16,3,5,10,"#b8862f"); rect(8,3,5,8,"#b8862f"); break;
+    case "lantern": ctx.beginPath(); ctx.ellipse(0,0,15,20,0,0,7); ctx.fill(); ctx.stroke(); rect(-8,-26,16,7,"#8a5f1c"); rect(-8,19,16,7,"#8a5f1c"); ctx.beginPath(); ctx.moveTo(0,-19); ctx.lineTo(0,19); ctx.stroke(); break;
+    case "fan": tri([0,22,-24,-14,24,-14]); for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,22);ctx.lineTo(i*11,-14);ctx.stroke();} break;
+    case "drum": rect(-20,-14,40,30); ctx.beginPath(); ctx.ellipse(0,-14,20,6,0,0,7); ctx.fillStyle="#fdf3d8"; ctx.fill(); ctx.stroke(); break;
+    case "kite": tri([0,-26,18,0,0,28,-18,0]); ctx.beginPath(); ctx.moveTo(0,28); ctx.quadraticCurveTo(14,40,4,50); ctx.stroke(); break;
+    case "cup": tri([-15,-12,15,-12,11,16,-11,16],"#fdf3d8"); ctx.beginPath(); ctx.arc(19,0,8,-1.2,1.2); ctx.stroke(); rect(-15,-12,30,6); break;
+    case "loaf": ctx.beginPath(); ctx.ellipse(0,2,24,14,0,Math.PI,0); ctx.lineTo(24,14); ctx.lineTo(-24,14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-12,-6); ctx.lineTo(-6,2); ctx.moveTo(0,-9); ctx.lineTo(6,-1); ctx.stroke(); break;
+    case "cat": circ(0,6,15); circ(0,-13,11); tri([-10,-20,-2,-20,-9,-31]); tri([2,-20,10,-20,9,-31]); circ(-4,-14,2,"#2b1d16"); circ(4,-14,2,"#2b1d16"); ctx.beginPath(); ctx.arc(17,14,9,3.6,6.2); ctx.stroke(); break;
+    case "jar": rect(-13,-14,26,34,"rgba(220,235,240,.85)"); rect(-15,-20,30,7,"#8a5f1c"); circ(0,4,8); break;
+    case "umbrella": ctx.beginPath(); ctx.arc(0,4,26,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,-22); ctx.lineTo(0,20); ctx.arc(6,20,6,Math.PI,0,true); ctx.stroke(); break;
+    case "fish": ctx.beginPath(); ctx.ellipse(0,0,22,11,0,0,7); ctx.fill(); ctx.stroke(); tri([18,0,32,-11,32,11]); circ(-11,-2,3,"#2b1d16"); break;
+    case "shell": ctx.beginPath(); ctx.arc(0,8,19,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke(); for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(i*9,-9);ctx.stroke();} break;
+    case "map": rect(-24,-17,48,34,"#f2e3b0"); ctx.beginPath(); ctx.moveTo(-8,-17); ctx.lineTo(-8,17); ctx.moveTo(8,-17); ctx.lineTo(8,17); ctx.stroke(); ctx.strokeStyle="#b3402e"; ctx.beginPath(); ctx.moveTo(12,6); ctx.lineTo(20,14); ctx.moveTo(20,6); ctx.lineTo(12,14); ctx.stroke(); break;
+    case "compass": circ(0,0,19,"#fdf3d8"); tri([0,-15,5,0,0,15,-5,0],"#b3402e"); circ(0,0,3,"#2b1d16"); break;
+    case "chest": rect(-24,-6,48,26,"#8a5f3a"); ctx.beginPath(); ctx.arc(0,-6,24,Math.PI,0); ctx.closePath(); ctx.fillStyle="#a87d55"; ctx.fill(); ctx.stroke(); rect(-5,-12,10,16,"#b8862f"); break;
+    default: circ(0,0,16);
+  }
+  ctx.restore();
+}
+
+/* ---------- scene construction: seeded, grid-spaced, fair sizes */
+function buildScene(caseIdx, seed){
+  const def = CASES[caseIdx];
+  const r = rng(seed * 7919 + caseIdx * 104729 + 13);
+  const items = [];
+  const cols = 5, rows = 4, cw = W / cols, ch = (H - 70) / rows;
+  const cells = [];
+  for (let gy = 0; gy < rows; gy++) for (let gx = 0; gx < cols; gx++) cells.push([gx, gy]);
+  for (let i = cells.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  const count = 15 + Math.floor(r() * 3);
+  for (let i = 0; i < count; i++){
+    const [gx, gy] = cells[i];
+    const kind = def.kinds[i % def.kinds.length];
+    items.push({
+      id: i, kind,
+      x: gx * cw + cw / 2 + (r() - .5) * 34,
+      y: 46 + gy * ch + ch / 2 + (r() - .5) * 26,
+      s: .95 + r() * .45,
+      c: pick(r, PALETTE),
+      word: kind === "sign" ? pick(r, WORDS) : null,
+    });
+  }
+  /* choose lies: distinct items, six fair kinds, generous hit radius */
+  const order = items.map(it => it.id);
+  for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const lieKinds = ["vanish","repaint","move","resize","extra","reletter"];
+  const lies = [];
+  const forged = items.map(it => ({ ...it }));
+  for (let n = 0; n < def.diffs; n++){
+    const id = order[n];
+    const orig = items[id], fake = forged[id];
+    let kind = lieKinds[n % lieKinds.length];
+    if (kind === "reletter" && orig.kind !== "sign") kind = "repaint";
+    const lie = { id, kind, x: orig.x, y: orig.y, fx: fake.x, fy: fake.y, found: false };
+    if (kind === "vanish"){ fake.gone = true; }
+    if (kind === "repaint"){ do { fake.c = pick(r, PALETTE); } while (fake.c === orig.c); }
+    if (kind === "move"){
+      fake.x += (orig.x < W / 2 ? 1 : -1) * (44 + r() * 22);
+      fake.y += (r() - .5) * 44;
+      fake.x = Math.max(48, Math.min(W - 48, fake.x));
+      fake.y = Math.max(64, Math.min(H - 56, fake.y));
+      lie.fx = fake.x; lie.fy = fake.y;
+    }
+    if (kind === "resize"){ fake.s = orig.s * (r() > .5 ? 1.55 : .58); }
+    if (kind === "reletter"){ do { fake.word = pick(r, WORDS); } while (fake.word === orig.word); }
+    if (kind === "extra"){
+      const extra = { id: 900 + n, kind: pick(r, def.kinds), x: 60 + r() * (W - 120),
+        y: 80 + r() * (H - 160), s: 1.05, c: pick(r, PALETTE), word: null };
+      if (extra.kind === "sign") extra.word = pick(r, WORDS);
+      forged.push(extra); lie.fx = extra.x; lie.fy = extra.y; lie.x = extra.x; lie.y = extra.y;
+    }
+    lies.push(lie);
+  }
+  return { def, items, forged, lies };
+}
+
+/* ---------- game state */
+const G = {
+  seed: BASE_SEED, caseIdx: 0, scene: null, score: 0, credits: 40,
+  streak: 0, bestStreak: 0, found: 0, wrong: 0, hints: 0,
+  timeLeft: 0, playing: false, paused: false, sound: true,
+  cleared: new Array(CASES.length).fill(false),
+  reticle: { plate: 0, x: W / 2, y: H / 2 },
+  hintPulse: null, flash: null, startedAt: 0,
+};
+const $ = id => document.getElementById(id);
+const cvA = $("cvA"), cvB = $("cvB");
+
+let audio = null;
+function beep(freq, dur, type){
+  if (!G.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.12, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) { /* silent */ }
+}
+const sfx = {
+  found(){ beep(880,.14); setTimeout(()=>beep(1318,.2),90); },
+  wrong(){ beep(160,.25,"sawtooth"); },
+  hint(){ beep(660,.16,"triangle"); },
+  win(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*130)); },
+  lose(){ [392,330,262].forEach((f,i)=>setTimeout(()=>beep(f,.32,"triangle"),i*160)); },
+};
+
+function radio(text){ $("radio").textContent = "Archivist: “" + text + "”"; }
+const RADIO_FOUND = [
+  "There. The forger's hand slipped.", "Rung true. Keep going.",
+  "One lie fewer in the ledger.", "Sharp eyes. The plate confesses.",
+  "Marked. The original approves.",
+];
+const RADIO_WRONG = [
+  "That one's honest. Five seconds of light, gone.",
+  "No — that detail is true in both. Look again.",
+  "The ledger does not forgive guessing.",
+];
+
+function goals(){
+  const left = G.scene ? G.scene.lies.filter(l => !l.found).length : 0;
+  return [
+    { text: "Find every lie in " + CASES[G.caseIdx].name, done: left === 0 },
+    { text: "Finish with 30s of light to spare (+40¢)", done: false },
+    { text: "No wrong marks this case (+30¢)", done: G.wrong === 0 },
+    { text: "Reach a streak of 5 (+25¢)", done: G.bestStreak >= 5 },
+  ];
+}
+function renderGoals(){
+  $("goalList").innerHTML = goals().map(g =>
+    `<li class="${g.done ? "done" : ""}">${g.text}</li>`).join("");
+}
+function renderHud(){
+  const left = G.scene ? G.scene.lies.filter(l => !l.found).length : 0;
+  $("hCase").textContent = (G.caseIdx + 1) + " / " + CASES.length;
+  $("hLeft").textContent = left;
+  $("hScore").textContent = G.score;
+  $("hCredits").textContent = G.credits + "¢";
+  $("hStreak").textContent = G.streak;
+  const t = Math.max(0, Math.ceil(G.timeLeft));
+  $("hTime").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  const total = CASES[G.caseIdx].time;
+  $("lightFill").style.width = Math.max(0, Math.min(100, G.timeLeft / total * 100)) + "%";
+  $("lightBar").className = "bar" + (G.timeLeft < 25 ? " low" : "");
+  $("btnHint").disabled = !G.playing || G.credits < 15;
+  renderGoals();
+}
+
+/* ---------- plate painting */
+function paintPlate(ctx, items, isForged){
+  const def = CASES[G.caseIdx];
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, def.sky[0]); grad.addColorStop(1, def.sky[1]);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = def.ground; ctx.fillRect(0, H - 64, W, 64);
+  ctx.fillStyle = "rgba(255,255,255,.18)";
+  for (let i = 0; i < 7; i++){ ctx.beginPath(); ctx.ellipse(60 + i * 78, 34 + (i % 3) * 12, 34, 11, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = "rgba(43,29,22,.35)"; ctx.lineWidth = 2;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+  for (const it of items){ if (!it.gone) drawProp(ctx, it); }
+  /* rings on found lies, both plates */
+  for (const lie of G.scene.lies){
+    if (!lie.found) continue;
+    const x = isForged ? lie.fx : lie.x, y = isForged ? lie.fy : lie.y;
+    ctx.strokeStyle = "#b3402e"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,246,223,.9)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, 45, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#b3402e";
+    ctx.beginPath(); ctx.arc(x + 34, y - 34, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff6df"; ctx.font = "bold 13px Georgia";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("✓", x + 34, y - 33);
+  }
+  if (G.hintPulse && performance.now() < G.hintPulse.until){
+    const p = G.hintPulse, x = isForged ? p.fx : p.x, y = isForged ? p.fy : p.y;
+    const rr = 26 + 16 * Math.sin(performance.now() / 130);
+    ctx.strokeStyle = "#2e6f6a"; ctx.lineWidth = 4; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.arc(x, y, rr + 22, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (G.flash && performance.now() < G.flash.until && G.flash.plate === (isForged ? 1 : 0)){
+    ctx.strokeStyle = "rgba(179,64,46,.9)"; ctx.lineWidth = 4;
+    const f = G.flash;
+    ctx.beginPath();
+    ctx.moveTo(f.x - 16, f.y - 16); ctx.lineTo(f.x + 16, f.y + 16);
+    ctx.moveTo(f.x + 16, f.y - 16); ctx.lineTo(f.x - 16, f.y + 16);
+    ctx.stroke();
+  }
+  if (G.playing && G.reticle.plate === (isForged ? 1 : 0) && G.reticleOn){
+    ctx.strokeStyle = "#8a5f1c"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(G.reticle.x, G.reticle.y, 30, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(G.reticle.x - 42, G.reticle.y); ctx.lineTo(G.reticle.x - 18, G.reticle.y);
+    ctx.moveTo(G.reticle.x + 18, G.reticle.y); ctx.lineTo(G.reticle.x + 42, G.reticle.y);
+    ctx.moveTo(G.reticle.x, G.reticle.y - 42); ctx.lineTo(G.reticle.x, G.reticle.y - 18);
+    ctx.moveTo(G.reticle.x, G.reticle.y + 18); ctx.lineTo(G.reticle.x, G.reticle.y + 42);
+    ctx.stroke();
+  }
+  if (G.paused){
+    ctx.fillStyle = "rgba(29,36,56,.55)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#f6e7c8"; ctx.font = "bold 40px Georgia";
+    ctx.textAlign = "center"; ctx.fillText("PAUSED", W / 2, H / 2);
+  }
+}
+function paint(){
+  if (!G.scene) return;
+  paintPlate(cvA.getContext("2d"), G.scene.items, false);
+  paintPlate(cvB.getContext("2d"), G.scene.forged, true);
+}
+
+/* ---------- flow */
+function startCase(idx){
+  G.caseIdx = idx;
+  G.scene = buildScene(idx, G.seed);
+  G.timeLeft = CASES[idx].time + (G.bonusTime || 0);
+  G.bonusTime = 0;
+  G.wrong = 0; G.streak = 0; G.playing = true; G.paused = false;
+  G.hintPulse = null; G.flash = null;
+  hideCard();
+  radio("Case " + (idx + 1) + ": " + CASES[idx].name + " — " + CASES[idx].place +
+        ". " + CASES[idx].diffs + " lies are hiding in Plate B.");
+  renderHud(); paint();
+}
+function showCard(html){ $("card").innerHTML = html; $("overlay").classList.add("on"); }
+function hideCard(){ $("overlay").classList.remove("on"); }
+
+function startScreen(){
+  G.playing = false;
+  G.scene = buildScene(0, G.seed);
+  G.scene.lies.slice(0, 3).forEach(l => l.found = true);
+  G.timeLeft = CASES[0].time;
+  renderHud(); paint();
+  const cases = CASES.map((c, i) =>
+    `<div class="case ${G.cleared[i] ? "cleared" : ""}"><b>${i + 1}. ${c.name}</b>
+     ${c.diffs} lies · ${c.time}s of light<br><i>${c.place}</i></div>`).join("");
+  showCard(`
+    <h2>Double Exposure II</h2>
+    <p><i>The Ledger of Lies</i> — eight forged plates, one honest eye: yours.
+    Every case hides <b>7 to 12 lies</b> of six fair kinds: vanished, repainted,
+    moved, resized, added, re-lettered. Ring them on either plate before the
+    light burns out. Wrong marks cost 5 seconds; streaks pay credits;
+    credits buy hints and, between cases, hard choices.</p>
+    <div class="cases">${cases}</div>
+    <button id="btnStart" style="font-size:20px;padding:12px 34px">Open the ledger</button>
+    <p class="keys">Mouse, touch, or keyboard (<kbd>←↑↓→</kbd> + <kbd>Enter</kbd>). Fully offline.</p>`);
+  $("btnStart").onclick = () => { G.score = 0; G.credits = 40; G.found = 0; G.hints = 0; startCase(0); };
+}
+
+function caseCleared(){
+  G.playing = false;
+  G.cleared[G.caseIdx] = true;
+  const timeBonus = Math.round(G.timeLeft) * 2;
+  let goalPay = 0;
+  if (G.timeLeft >= 30) goalPay += 40;
+  if (G.wrong === 0) goalPay += 30;
+  if (G.bestStreak >= 5) goalPay += 25;
+  G.score += 200 + timeBonus;
+  G.credits += goalPay + 20;
+  sfx.win(); renderHud(); paint();
+  if (G.caseIdx >= CASES.length - 1) return endScreen(true);
+  radio("Case closed. The ledger offers you a trade before the next plate.");
+  showCard(`
+    <h2>Case ${G.caseIdx + 1} closed ✓</h2>
+    <p><b>${CASES[G.caseIdx].name}</b> is honest again. Light to spare paid
+    <b>${timeBonus}</b> points; goals paid <b>${goalPay}¢</b>; the archive adds 20¢.
+    Balance: <b>${G.credits}¢</b> · Score: <b>${G.score}</b></p>
+    <p>Choose one before Case ${G.caseIdx + 2}: <b>${CASES[G.caseIdx + 1].name}</b></p>
+    <div class="choices">
+      <div class="choice" id="chLens"><b>🔎 Brass lens</b>
+        Two free hints next case, and hints cost 8¢ instead of 15¢.
+        <br><span class="price">Price: 25¢</span></div>
+      <div class="choice" id="chLight"><b>🕯️ Bank the light</b>
+        +45 seconds next case and wrong marks cost only 2 seconds.
+        <br><span class="price">Price: 25¢</span></div>
+    </div>
+    <button id="chNone" class="ghost">Keep my credits — next case</button>`);
+  const next = () => startCase(G.caseIdx + 1);
+  $("chLens").onclick = () => {
+    if (G.credits >= 25){ G.credits -= 25; G.freeHints = 2; G.hintCost = 8; }
+    next();
+  };
+  $("chLight").onclick = () => {
+    if (G.credits >= 25){ G.credits -= 25; G.bonusTime = 45; G.wrongCost = 2; }
+    next();
+  };
+  $("chNone").onclick = next;
+}
+
+function caseFailed(){
+  G.playing = false;
+  sfx.lose(); paint();
+  const left = G.scene.lies.filter(l => !l.found).length;
+  radio("The light is out and " + left + " lies walk free. Again, from the top of the case.");
+  showCard(`
+    <h2>The light burned out</h2>
+    <p><b>${CASES[G.caseIdx].name}</b> still hides <b>${left}</b> lie${left === 1 ? "" : "s"}.
+    The plates are re-hung exactly as they were — your rings stay in the ledger,
+    but the case must be finished in one sitting of light.</p>
+    <button id="btnRetry" style="font-size:19px;padding:11px 30px">Retry this case</button>
+    <button id="btnMenu" class="ghost">Back to the ledger</button>`);
+  $("btnRetry").onclick = () => startCase(G.caseIdx);
+  $("btnMenu").onclick = startScreen;
+}
+
+function endScreen(won){
+  G.playing = false;
+  const grade = G.score >= 3200 ? "S — Master of the Ledger"
+    : G.score >= 2600 ? "A — Archivist's right hand"
+    : G.score >= 2000 ? "B — Trusted plate-reader"
+    : G.score >= 1400 ? "C — Apprentice, promising" : "D — The forger sends thanks";
+  showCard(`
+    <h2>${won ? "The ledger is honest again" : "The ledger closes"}</h2>
+    <p>All eight cases read, every forgery ringed. Final score <b>${G.score}</b>,
+    credits <b>${G.credits}¢</b>, best streak <b>${G.bestStreak}</b>,
+    hints used <b>${G.hints}</b>.</p>
+    <p style="font-size:24px"><b>${grade}</b></p>
+    <button id="btnAgain" style="font-size:19px;padding:11px 30px">New ledger (new seed)</button>`);
+  $("btnAgain").onclick = () => {
+    G.seed = (G.seed * 1103515245 + 12345) >>> 0;
+    G.cleared.fill(false); G.score = 0; G.credits = 40; G.bestStreak = 0;
+    startScreen();
+  };
+}
+
+/* ---------- marking */
+function mark(plate, x, y){
+  if (!G.playing || G.paused) return;
+  let best = null, bestD = 1e9;
+  for (const lie of G.scene.lies){
+    if (lie.found) continue;
+    const lx = plate === 1 ? lie.fx : lie.x;
+    const ly = plate === 1 ? lie.fy : lie.y;
+    const d = Math.hypot(x - lx, y - ly);
+    if (d < bestD){ bestD = d; best = lie; }
+  }
+  if (best && bestD <= 46){
+    best.found = true;
+    G.found++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    const gain = 100 + G.streak * 10;
+    G.score += gain; G.credits += 4;
+    G.hintPulse = null;
+    sfx.found();
+    radio(pick(Math.random, RADIO_FOUND) + " (+" + gain + ")");
+    renderHud(); paint();
+    if (G.scene.lies.every(l => l.found)) setTimeout(caseCleared, 650);
+  } else {
+    G.wrong++; G.streak = 0;
+    G.timeLeft -= (G.wrongCost || 5);
+    G.flash = { plate, x, y, until: performance.now() + 700 };
+    sfx.wrong();
+    radio(pick(Math.random, RADIO_WRONG));
+    renderHud(); paint();
+    if (G.timeLeft <= 0) caseFailed();
+  }
+}
+function plateClick(plate){
+  return ev => {
+    const rect = ev.currentTarget.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) / rect.width * W;
+    const y = (ev.clientY - rect.top) / rect.height * H;
+    G.reticle = { plate, x, y }; G.reticleOn = false;
+    mark(plate, x, y);
+  };
+}
+cvA.addEventListener("pointerdown", plateClick(0));
+cvB.addEventListener("pointerdown", plateClick(1));
+
+function useHint(){
+  if (!G.playing || G.paused) return;
+  const cost = G.freeHints > 0 ? 0 : (G.hintCost || 15);
+  if (G.credits < cost){ radio("Hints cost " + cost + "¢ and the purse is light. Find one lie to earn."); return; }
+  const left = G.scene.lies.filter(l => !l.found);
+  if (!left.length) return;
+  if (cost === 0) G.freeHints--; else G.credits -= cost;
+  G.hints++;
+  const lie = left[Math.floor(Math.random() * left.length)];
+  G.hintPulse = { x: lie.x, y: lie.y, fx: lie.fx, fy: lie.fy, until: performance.now() + 2600 };
+  sfx.hint();
+  radio("The lens warms near a " + lie.kind + " lie. Watch the teal ring.");
+  renderHud(); paint();
+}
+$("btnHint").onclick = useHint;
+$("btnPause").onclick = () => { if (G.playing){ G.paused = !G.paused; paint(); } };
+$("btnSound").onclick = () => { G.sound = !G.sound; radio(G.sound ? "Sound on." : "Sound off. The plates whisper anyway."); };
+$("btnRestart").onclick = () => { if (G.scene) startCase(G.caseIdx); };
+
+document.addEventListener("keydown", ev => {
+  const step = ev.shiftKey ? 6 : 22;
+  if (ev.key === "Tab"){ ev.preventDefault(); G.reticle.plate = 1 - G.reticle.plate; G.reticleOn = true; paint(); }
+  else if (ev.key.startsWith("Arrow")){
+    ev.preventDefault(); G.reticleOn = true;
+    if (ev.key === "ArrowLeft") G.reticle.x -= step;
+    if (ev.key === "ArrowRight") G.reticle.x += step;
+    if (ev.key === "ArrowUp") G.reticle.y -= step;
+    if (ev.key === "ArrowDown") G.reticle.y += step;
+    G.reticle.x = Math.max(10, Math.min(W - 10, G.reticle.x));
+    G.reticle.y = Math.max(10, Math.min(H - 10, G.reticle.y));
+    paint();
+  }
+  else if (ev.key === "Enter" && G.playing){ mark(G.reticle.plate, G.reticle.x, G.reticle.y); }
+  else if (ev.key === "h" || ev.key === "H") useHint();
+  else if (ev.key === "p" || ev.key === "P") $("btnPause").click();
+  else if (ev.key === "m" || ev.key === "M") $("btnSound").click();
+});
+
+/* ---------- clock */
+let lastTick = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  const dt = (now - lastTick) / 1000; lastTick = now;
+  if (G.playing && !G.paused && !SHOT){
+    G.timeLeft -= dt;
+    if (G.timeLeft <= 0){ G.timeLeft = 0; renderHud(); caseFailed(); return; }
+    renderHud();
+  }
+  if (G.hintPulse || G.flash) paint();
+}, 200);
+
+/* ---------- screenshot states: real renders of this same code */
+function shotState(){
+  if (SHOT === "start"){ startScreen(); return; }
+  if (SHOT === "play"){
+    startCase(2);
+    G.scene.lies.slice(0, 4).forEach(l => l.found = true);
+    G.score = 1240; G.credits = 86; G.streak = 4; G.bestStreak = 6;
+    G.timeLeft = 96; G.reticleOn = true; G.reticle = { plate: 1, x: 300, y: 210 };
+    radio("Four lies ringed, four still hiding in the night train. The clock is not your friend.");
+    renderHud(); paint(); return;
+  }
+  if (SHOT === "decision"){
+    startCase(3);
+    G.scene.lies.forEach(l => l.found = true);
+    G.score = 1980; G.credits = 112; G.bestStreak = 7; G.timeLeft = 58;
+    renderHud(); paint(); caseCleared(); return;
+  }
+  if (SHOT === "end"){
+    startCase(7);
+    G.scene.lies.forEach(l => l.found = true);
+    G.score = 3410; G.credits = 164; G.bestStreak = 9; G.hints = 3; G.timeLeft = 71;
+    renderHud(); paint(); endScreen(true); return;
+  }
+  startScreen();
+}
+shotState();
+</script>
+</body>
+</html>
